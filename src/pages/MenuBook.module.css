@@ -34,7 +34,10 @@
   justify-content: center;
   padding: 8px 0 calc(84px + env(safe-area-inset-bottom));
   background:
-    radial-gradient(ellipse 80% 70% at 50% 40%, #174431 0%, #0c2619 65%, #07170f 100%);
+    radial-gradient(ellipse 70% 65% at 50% 45%, rgba(251, 246, 234, 0.9) 0%, rgba(251, 246, 234, 0.35) 60%, rgba(214, 196, 158, 0.35) 100%),
+    var(--table-bg, none) center / 320px repeat,
+    linear-gradient(180deg, #f8f1e1 0%, #efe3c8 100%);
+  background-color: #f6eedb;
   touch-action: pan-y;
   overflow: hidden;
 }
@@ -471,16 +474,16 @@
 }
 .secHead h2 {
   font-family: var(--font-heading);
-  font-size: 30px;
-  line-height: 32px;
+  font-size: 26px;
+  line-height: 29px;
   font-weight: 600;
   color: var(--green);
 }
 .secHead p {
   padding-top: 3px;
   font-style: italic;
-  font-size: 14.5px;
-  line-height: 19px;
+  font-size: 13.5px;
+  line-height: 18px;
   color: var(--ink-2);
 }
 .secHead .ruleOrn {
@@ -522,8 +525,8 @@
 .itemName {
   min-width: 0;
   font-family: var(--font-heading);
-  font-size: 20px;
-  line-height: 23px;
+  font-size: 18px;
+  line-height: 21px;
   font-weight: 700;
   color: var(--ink);
   transition: color 200ms ease;
@@ -570,15 +573,15 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   padding: 2px 30px 0 20px;
-  font-size: 14px;
-  line-height: 19px;
+  font-size: 13px;
+  line-height: 17px;
   color: var(--ink-2);
 }
 .itemMeta {
   display: block;
   padding: 3px 0 0 20px;
   font-family: var(--font-caps);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 18px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -943,7 +946,7 @@
   text-align: center;
   font-style: italic;
   font-size: 14px;
-  color: rgba(239, 230, 207, 0.7);
+  color: var(--ink-2);
   pointer-events: none;
 }
 
@@ -1073,7 +1076,7 @@
   color: var(--ink);
 }
 .itemDesc {
-  line-height: 20px;
+  line-height: 18px;
 }
 
 .tickHint {
@@ -1129,7 +1132,7 @@
 }
 .specHead h2 {
   font-family: var(--font-heading);
-  font-size: 28px;
+  font-size: 25px;
   line-height: 32px;
   font-weight: 600;
   color: var(--green);
@@ -1388,17 +1391,18 @@
   letter-spacing: 0 !important;
 }
 .app[data-lang='te'] .itemName {
-  font-size: 18px;
-  line-height: 28px;
+  font-size: 16.5px;
+  line-height: 26px;
 }
 .app[data-lang='te'] .itemDesc {
-  line-height: 22px;
+  font-size: 12.5px;
+  line-height: 20px;
 }
 .app[data-lang='te'] .secHead h2,
 .app[data-lang='te'] .specHead h2,
 .app[data-lang='te'] .introTitle {
-  font-size: 24px;
-  line-height: 38px;
+  font-size: 22px;
+  line-height: 35px;
 }
 .app[data-lang='te'] .introText {
   font-size: 14.5px;

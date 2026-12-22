@@ -1067,6 +1067,7 @@ export default function MenuBook() {
     <div className={styles.app} data-mode={spread ? 'spread' : 'single'} data-lang={lang}>
       <div
         className={styles.stage}
+        style={{ '--table-bg': `url(${assetUrl('images/food-pattern.svg')})` }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={() => endGesture(true)}
