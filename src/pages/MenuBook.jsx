@@ -194,7 +194,7 @@ function Picks({ options, value, onChange, label, dark = false }) {
   );
 }
 
-function Block({ block, selected, onToggle, lang, t, hint }) {
+function Block({ block, selected, onToggle, onView, lang, t, hint }) {
   if (block.type === 'head') {
     const s = block.section;
     return (
@@ -246,6 +246,19 @@ function Block({ block, selected, onToggle, lang, t, hint }) {
         </span>
       )}
       {row.minGuests > 1 && <span className={styles.itemMeta}>{t('meta.from', row.minGuests)}</span>}
+      {row.inclusions?.length > 0 && onView && (
+        <button
+          type="button"
+          className={styles.viewBtn}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onView(row);
+          }}
+        >
+          {t('pkg.view', row.inclusions.length)}
+        </button>
+      )}
       {hint && (
         <span className={styles.tickHint} aria-hidden="true">
           {t('hint.tick')}
@@ -321,6 +334,7 @@ export default function MenuBook() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [viewPkg, setViewPkg] = useState(null);
   const [note, setNote] = useState(shared ? t('shared.note', shared.length) : '');
   const [fontsTick, setFontsTick] = useState(0);
   const [paged, setPaged] = useState({ pages: [], specials: [] });
@@ -467,6 +481,8 @@ export default function MenuBook() {
           nameTe: p.nameTe,
           description: p.inclusions.length ? p.inclusions.join(', ') : p.description,
           minGuests: p.minGuests,
+          inclusions: p.inclusions,
+          packageDescription: p.description,
         })),
       });
     }
@@ -959,6 +975,7 @@ export default function MenuBook() {
                 block={b}
                 selected={selected}
                 onToggle={toggle}
+                onView={setViewPkg}
                 lang={lang}
                 t={t}
                 hint={showTickHint && book.hint?.page === page.key && book.hint.id === b.id}
@@ -976,6 +993,7 @@ export default function MenuBook() {
                 block={b}
                 selected={selected}
                 onToggle={toggle}
+                onView={setViewPkg}
                 lang={lang}
                 t={t}
                 hint={showTickHint && book.hint?.page === page.key && book.hint.id === b.id}
@@ -1162,6 +1180,37 @@ export default function MenuBook() {
         </nav>
       )}
 
+      {viewPkg && (
+        <div className={styles.panelRoot} data-open>
+          <div className={styles.panelScrim} onClick={() => setViewPkg(null)} />
+          <div className={styles.panel} role="dialog" aria-modal="true" aria-label={pick(lang, viewPkg.name, viewPkg.nameTe)}>
+            <div className={styles.panelHead}>
+              <p className={styles.kicker}>{t('pkg.included')}</p>
+              <button type="button" className={styles.panelClose} onClick={() => setViewPkg(null)} autoFocus>
+                {t('panel.close')}
+              </button>
+            </div>
+            <h2 className={styles.pkgTitle}>{pick(lang, viewPkg.name, viewPkg.nameTe)}</h2>
+            {viewPkg.minGuests > 1 && <p className={styles.itemMeta}>{t('meta.from', viewPkg.minGuests)}</p>}
+            <ul className={styles.pkgList}>
+              {viewPkg.inclusions.map((inc) => (
+                <li key={inc}>{inc}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={styles.coverBtn}
+              onClick={() => {
+                if (!selected.has(viewPkg.key)) toggle(viewPkg.key);
+                setViewPkg(null);
+              }}
+            >
+              {selected.has(viewPkg.key) ? t('pkg.added') : t('pkg.add')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Ribbon menu: contents + settings */}
       <div className={styles.panelRoot} data-open={panelOpen || undefined}>
         <div className={styles.panelScrim} onClick={() => setPanelOpen(false)} />
@@ -1236,7 +1285,7 @@ export default function MenuBook() {
               </div>
               {blocks.map((b) => (
                 <div key={b.id} data-mid={b.id}>
-                  <Block block={b} lang={lang} t={t} />
+                  <Block block={b} lang={lang} t={t} onView={() => {}} />
                 </div>
               ))}
             </PageFrame>

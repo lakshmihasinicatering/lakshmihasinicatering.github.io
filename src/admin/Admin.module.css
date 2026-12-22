@@ -1127,3 +1127,53 @@
   font-weight: 600;
   color: var(--green);
 }
+
+/* section delete on tile */
+.tileDelete {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  opacity: 0.75;
+}
+.tileDelete:hover:not(:disabled) {
+  opacity: 1;
+  color: #b3261e;
+}
+
+/* speak-to-type */
+.micWrap {
+  position: relative;
+  display: block;
+}
+.micWrap input {
+  width: 100%;
+  padding-right: 44px;
+}
+.micBtn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.micBtn:hover {
+  color: var(--gold-ink);
+}
+.micBtn[data-on] {
+  color: #fff;
+  background: #b3261e;
+  animation: micPulse 1.2s ease-in-out infinite;
+}
+@keyframes micPulse {
+  50% { box-shadow: 0 0 0 6px rgba(179, 38, 30, 0.2); }
+}

@@ -1109,11 +1109,16 @@ function saveRow_(table, input) {
 function deleteRow_(table, id) {
   if (table === 'settings') throw fail_('Settings cannot be deleted, only cleared.');
   var s = sheetFor_(table);
-  if (table === 'categories') {
-    var used = listAll_().items.some(function (i) { return i.category_id === id; });
-    if (used) throw fail_('This section still has dishes. Move or delete them first.');
-  }
   var r = findRow_(s.sheet, s.headers.indexOf(s.t.idKey) + 1, id);
   if (r === -1) throw fail_('That row was not found.');
+  if (table === 'categories') {
+    // Deleting a section deletes its dishes too (bottom-up so row numbers stay valid).
+    var items = sheetFor_('items');
+    var catCol = items.headers.indexOf('category_id') + 1;
+    if (catCol > 0 && items.sheet.getLastRow() > 1) {
+      var cats = items.sheet.getRange(2, catCol, items.sheet.getLastRow() - 1, 1).getDisplayValues();
+      for (var i = cats.length - 1; i >= 0; i--) if (String(cats[i][0]).trim() === id) items.sheet.deleteRow(i + 2);
+    }
+  }
   s.sheet.deleteRow(r);
 }

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Eye, EyeOff, LayoutList, LogOut, Package, Plus, Search, Star, Store, UtensilsCrossed, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, Eye, EyeOff, LayoutList, LogOut, Mic, Package, Plus, Search, Star, Store, Trash2, UtensilsCrossed, X } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark.jsx';
 import { AdminError, adminCall, readSession, writeSession } from './adminApi.js';
 import { sanitizeWhatsAppNumber } from '../services/whatsappService.js';
@@ -14,8 +14,8 @@ const TABLES = {
     idKey: 'item_id',
     nameKey: 'item_name',
     fields: [
-      { key: 'item_name', label: 'Dish name', required: true, placeholder: 'e.g. Gutti Vankaya Curry' },
-      { key: 'item_name_te', label: 'Dish name in Telugu', lang: 'te', placeholder: 'ఉదా. గుత్తి వంకాయ కూర' },
+      { key: 'item_name', label: 'Dish name', required: true, mic: 'en-IN', placeholder: 'e.g. Gutti Vankaya Curry' },
+      { key: 'item_name_te', label: 'Dish name in Telugu', lang: 'te', mic: 'te-IN', placeholder: 'ఉదా. గుత్తి వంకాయ కూర' },
       { key: 'category_id', label: 'Section', type: 'select', source: 'categories', required: true },
       { key: 'food_type', label: 'Food type', type: 'choice', options: [['veg', 'Veg'], ['non-veg', 'Non-veg'], ['egg', 'Egg']] },
       { key: 'description', label: 'Short description', type: 'textarea', hint: 'One or two lines. Longer text is cut off in the book.' },
@@ -126,6 +126,33 @@ function FoodMark({ type }) {
     <span className={styles.mark} data-type={type} title={type}>
       <span />
     </span>
+  );
+}
+
+const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+function MicButton({ lang, onText }) {
+  const [on, setOn] = useState(false);
+  const rec = useRef(null);
+  useEffect(() => () => rec.current?.abort(), []);
+  if (!Recognition) return null;
+  const toggle = () => {
+    if (on) return rec.current?.stop();
+    const r = new Recognition();
+    r.lang = lang;
+    r.interimResults = false;
+    r.maxAlternatives = 1;
+    r.onresult = (e) => onText(e.results[0][0].transcript.trim());
+    r.onend = () => setOn(false);
+    r.onerror = () => setOn(false);
+    rec.current = r;
+    setOn(true);
+    r.start();
+  };
+  return (
+    <button type="button" className={styles.micBtn} data-on={on || undefined} onClick={toggle} aria-label={on ? 'Stop listening' : lang === 'te-IN' ? 'Speak in Telugu' : 'Speak in English'} title={on ? 'Listening… tap to stop' : 'Tap and speak'}>
+      <Mic size={17} />
+    </button>
   );
 }
 
@@ -241,7 +268,7 @@ function Editor({ table, data, initial, isNew, onClose, onSave, onDelete, busy }
       input = (
         <select {...common} value={v} onChange={(e) => set(f.key, e.target.value)}>
           <option value="">Choose…</option>
-          {[...data[f.source]].sort(byOrder).map((o) => (
+          {[...data[f.source]].filter((o) => o.status !== 'inactive' || o.category_id === v).sort(byOrder).map((o) => (
             <option key={o.category_id} value={o.category_id}>
               {o.category_name}
             </option>
@@ -271,6 +298,13 @@ function Editor({ table, data, initial, isNew, onClose, onSave, onDelete, busy }
             <span />
           </button>
         </div>
+      );
+    } else if (f.mic) {
+      input = (
+        <span className={styles.micWrap}>
+          <input {...common} type="text" placeholder={f.placeholder} value={v} onChange={(e) => set(f.key, e.target.value)} />
+          <MicButton lang={f.mic} onText={(t) => set(f.key, t)} />
+        </span>
       );
     } else {
       input = (
@@ -318,7 +352,8 @@ function Editor({ table, data, initial, isNew, onClose, onSave, onDelete, busy }
           {confirmDelete ? (
             <div className={styles.confirm}>
               <p>
-                Delete <strong>{draft[cfg.nameKey]}</strong>? To bring it back later you would use the sheet’s version
+                Delete <strong>{draft[cfg.nameKey]}</strong>
+                {table === 'categories' && ` and its ${data.items.filter((i) => i.category_id === draft.category_id).length} dishes`}? To bring it back later you would use the sheet’s version
                 history. Hiding it is usually better.
               </p>
               <div>
@@ -354,18 +389,20 @@ function Editor({ table, data, initial, isNew, onClose, onSave, onDelete, busy }
 
 /* ---------- lists ---------- */
 
-function TableView({ table, data, cat, onEdit, onAdd, onToggle, onFeature, busyId }) {
+function TableView({ table, data, cat, onEdit, onAdd, onToggle, onFeature, onDelete, busyId }) {
   const cfg = TABLES[table];
   const [q, setQ] = useState('');
   const cats = useMemo(() => [...data.categories].sort(byOrder), [data.categories]);
+  const hiddenCats = useMemo(() => new Set(data.categories.filter((c) => c.status === 'inactive').map((c) => c.category_id)), [data.categories]);
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
     return [...data[table]]
       .filter((r) => table !== 'items' || !cat || r.category_id === cat)
+      .filter((r) => table !== 'items' || !hiddenCats.has(r.category_id))
       .filter((r) => !term || Object.values(r).some((v) => String(v).toLowerCase().includes(term)))
       .sort(byOrder);
-  }, [data, table, q, cat]);
+  }, [data, table, q, cat, hiddenCats]);
 
   const groups = useMemo(() => {
     if (table !== 'items') return [{ key: 'all', title: '', rows }];
@@ -456,6 +493,15 @@ function TableView({ table, data, cat, onEdit, onAdd, onToggle, onFeature, busyI
                       >
                         <Star size={15} fill={special ? 'currentColor' : 'none'} />
                         <span>{special ? 'Special' : 'Mark special'}</span>
+                      </button>
+                    ) : table === 'categories' ? (
+                      <button
+                        type="button"
+                        className={styles.tileDelete}
+                        disabled={busy}
+                        onClick={() => window.confirm(`Delete “${r.category_name}” and its ${dishCount} ${dishCount === 1 ? 'dish' : 'dishes'}? This cannot be undone here.`) && onDelete(r)}
+                      >
+                        <Trash2 size={15} /> <span>Delete</span>
                       </button>
                     ) : (
                       <span className={styles.tileId}>No. {r.display_order || '–'}</span>
@@ -741,6 +787,20 @@ export default function AdminApp() {
     }
   };
 
+  const removeFromList = async (table, row) => {
+    const id = row[TABLES[table].idKey];
+    setBusyId(id);
+    try {
+      const res = await call('delete', { table, id });
+      setData(res.data);
+      notify(`${row[TABLES[table].nameKey]} deleted.`);
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const toggle = async (table, row) => {
     const id = row[TABLES[table].idKey];
     setBusyId(id);
@@ -789,7 +849,7 @@ export default function AdminApp() {
     const rows = data[table];
     const base = { status: 'active' };
     if (table === 'items') {
-      const category_id = catFilter || [...data.categories].sort(byOrder)[0]?.category_id || '';
+      const category_id = catFilter || [...data.categories].filter((c) => c.status !== 'inactive').sort(byOrder)[0]?.category_id || '';
       const inCat = rows.filter((r) => r.category_id === category_id);
       Object.assign(base, { category_id, food_type: 'veg', featured: '', display_order: String(Math.max(0, ...inCat.map((r) => num(r.display_order) % 9999)) + 1) });
     } else {
@@ -849,9 +909,9 @@ export default function AdminApp() {
             <div>
               <button type="button" aria-current={!cat || undefined} onClick={() => setCat('')}>
                 <span>All dishes</span>
-                <em>{data.items.length}</em>
+                <em>{data.items.filter((i) => cats.some((c) => c.category_id === i.category_id && c.status !== 'inactive')).length}</em>
               </button>
-              {cats.map((c) => (
+              {cats.filter((c) => c.status !== 'inactive').map((c) => (
                 <button key={c.category_id} type="button" aria-current={cat === c.category_id || undefined} onClick={() => setCat(c.category_id)} data-off={c.status === 'inactive' || undefined}>
                   <span>{c.category_name}</span>
                   <em>{data.items.filter((i) => i.category_id === c.category_id).length}</em>
@@ -898,6 +958,7 @@ export default function AdminApp() {
             onAdd={(c) => startAdd(tab, c)}
             onToggle={(row) => toggle(tab, row)}
             onFeature={feature}
+            onDelete={(row) => removeFromList(tab, row)}
           />
         )}
         {data && tab === 'settings' && <SettingsView data={data} busy={busy} onSaveMany={saveSettings} />}

@@ -25,6 +25,10 @@ const en = {
   'specials.title': 'Chef’s Specials',
   contd: 'continued',
   'meta.from': (n) => `From ${n} guests`,
+  'pkg.view': (n) => `View ${n} items →`,
+  'pkg.included': 'What is included',
+  'pkg.add': 'Add to my menu',
+  'pkg.added': 'Added ✓',
   'section.packages': 'Set Menus',
   'section.packagesDesc': 'A ready menu, tailored to your occasion',
 
@@ -110,6 +114,10 @@ const te = {
   'specials.title': 'చెఫ్ స్పెషల్స్',
   contd: 'కొనసాగింపు',
   'meta.from': (n) => `కనీసం ${n} మంది అతిథులు`,
+  'pkg.view': (n) => `${n} వంటకాలు చూడండి →`,
+  'pkg.included': 'ఇందులో ఉన్నవి',
+  'pkg.add': 'నా మెనూలో చేర్చండి',
+  'pkg.added': 'చేర్చబడింది ✓',
   'section.packages': 'సెట్ మెనూలు',
   'section.packagesDesc': 'మీ వేడుకకు తగినట్టు సిద్ధం చేసిన మెనూ',
 

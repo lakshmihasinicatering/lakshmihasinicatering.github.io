@@ -1598,3 +1598,47 @@
     animation: none;
   }
 }
+
+/* set menu: view what is included */
+.viewBtn {
+  display: inline-block;
+  margin: 4px 0 0 20px;
+  padding: 2px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ribbon);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pkgTitle {
+  margin: 6px 0 2px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.pkgList {
+  margin: 14px 0 18px;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 20px;
+}
+.pkgList li {
+  break-inside: avoid;
+  padding: 6px 0 6px 18px;
+  position: relative;
+  border-bottom: 1px dotted rgba(0, 0, 0, 0.15);
+  font-size: 15px;
+}
+.pkgList li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ribbon);
+}
+@media (max-width: 420px) {
+  .pkgList { columns: 1; }
+}
