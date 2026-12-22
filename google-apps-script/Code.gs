@@ -939,6 +939,11 @@ function handleAdmin_(body) {
     clearMenuCache();
     return { ok: true, data: listAll_() };
   }
+  if (action === 'import') {
+    withLock_(function () { importAll_(body.data || {}); });
+    clearMenuCache();
+    return { ok: true, data: listAll_() };
+  }
   throw fail_('Unknown action.');
 }
 
@@ -1058,7 +1063,7 @@ function clean_(v, max) {
   return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max || 1000);
 }
 
-function validate_(table, row) {
+function validate_(table, row, knownCats) {
   var t = TABLES[table];
   var id = clean_(row[t.idKey], 60);
   if (table === 'settings') {
@@ -1076,7 +1081,7 @@ function validate_(table, row) {
     if (row[k] && !/^\d{1,6}$/.test(String(row[k]))) throw fail_(k.replace(/_/g, ' ') + ' must be a whole number.');
   });
   if (table === 'items') {
-    var cats = listAll_().categories.map(function (c) { return c.category_id; });
+    var cats = (knownCats || listAll_().categories).map(function (c) { return c.category_id; });
     if (cats.indexOf(row.category_id) === -1) throw fail_('Pick a section that exists.');
   }
 }
@@ -1121,4 +1126,63 @@ function deleteRow_(table, id) {
     }
   }
   s.sheet.deleteRow(r);
+}
+
+/* ---------- whole-sheet import from the admin Excel upload ---------- */
+
+function cleanRow_(table, input) {
+  var row = {};
+  TABLES[table].def.columns.forEach(function (k) {
+    row[k] = clean_(input[k], k === 'setting_value' || k.indexOf('description') === 0 || k === 'inclusions' ? 1000 : 200);
+  });
+  return row;
+}
+
+function importAll_(data) {
+  var lists = {};
+  ['categories', 'items', 'packages'].forEach(function (table) {
+    var rows = data[table];
+    if (!Array.isArray(rows)) throw fail_('The file is missing the ' + TABLES[table].def.name + ' tab.');
+    if (rows.length > 2000) throw fail_('Too many rows in ' + TABLES[table].def.name + '.');
+    var seen = {};
+    lists[table] = rows.map(function (input, i) {
+      var row = cleanRow_(table, input || {});
+      if (!row.status) row.status = 'active';
+      try {
+        validate_(table, row, lists.categories || []);
+      } catch (err) {
+        throw fail_(TABLES[table].def.name + ', row ' + (i + 2) + ': ' + (err.userMessage || err.message));
+      }
+      var id = row[TABLES[table].idKey];
+      if (seen[id]) throw fail_(TABLES[table].def.name + ', row ' + (i + 2) + ': the ID "' + id + '" is used twice.');
+      seen[id] = true;
+      return row;
+    });
+  });
+  if (!lists.categories.length) throw fail_('The Categories tab is empty.');
+
+  // Everything checked: now write.
+  ['categories', 'items', 'packages'].forEach(function (table) {
+    var s = sheetFor_(table);
+    var last = s.sheet.getLastRow();
+    if (last > 1) s.sheet.getRange(2, 1, last - 1, Math.max(s.sheet.getLastColumn(), 1)).clearContent();
+    var rows = lists[table];
+    if (!rows.length) return;
+    var values = rows.map(function (row) {
+      return s.headers.map(function (h) {
+        var v = Object.prototype.hasOwnProperty.call(row, h) ? row[h] : '';
+        return /^[=+@]/.test(v) ? "'" + v : v;
+      });
+    });
+    var range = s.sheet.getRange(2, 1, values.length, s.headers.length);
+    range.setNumberFormat('@');
+    range.setValues(values);
+  });
+
+  // Settings: only update known keys, never delete.
+  (Array.isArray(data.settings) ? data.settings : []).forEach(function (input) {
+    var row = cleanRow_('settings', input || {});
+    if (PUBLIC_SETTINGS.indexOf(row.setting_key) === -1) return;
+    saveRow_('settings', row);
+  });
 }

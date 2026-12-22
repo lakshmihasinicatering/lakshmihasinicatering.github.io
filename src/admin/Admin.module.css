@@ -1177,3 +1177,84 @@
 @keyframes micPulse {
   50% { box-shadow: 0 0 0 6px rgba(179, 38, 30, 0.2); }
 }
+
+/* Excel download / upload */
+.excelBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-top: 1px solid rgba(210, 176, 106, 0.18);
+}
+.excelBox p {
+  padding: 0 10px 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(233, 225, 203, 0.5);
+}
+.excelBox button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: rgba(233, 225, 203, 0.85);
+  text-align: left;
+}
+.excelBox button:hover:not(:disabled) {
+  color: #f3ead2;
+  background: rgba(255, 255, 255, 0.05);
+}
+.importCard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+}
+.importCard h2 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+.importCard p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.importFile {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}
+.importCard ul {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.importCard li span {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.importActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+@media (max-width: 960px) {
+  .excelBox {
+    flex-direction: row;
+    padding: 4px 8px 8px;
+    border-top: 0;
+  }
+  .excelBox p {
+    display: none;
+  }
+}

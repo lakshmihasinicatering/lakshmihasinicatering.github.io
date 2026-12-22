@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Eye, EyeOff, LayoutList, LogOut, Mic, Package, Plus, Search, Star, Store, Trash2, UtensilsCrossed, X } from 'lucide-react';
+import { ArrowUpRight, Download, Eye, EyeOff, LayoutList, LogOut, Mic, Package, Plus, Search, Star, Store, Trash2, Upload, UtensilsCrossed, X } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark.jsx';
 import { AdminError, adminCall, readSession, writeSession } from './adminApi.js';
 import { sanitizeWhatsAppNumber } from '../services/whatsappService.js';
 import styles from './Admin.module.css';
+
+const loadExcel = () => import('./excel.js');
 
 /* ---------- what each table looks like in the editor ---------- */
 
@@ -845,6 +847,43 @@ export default function AdminApp() {
     }
   };
 
+  const fileRef = useRef(null);
+  const [pendingImport, setPendingImport] = useState(null);
+
+  const exportExcel = async () => {
+    try {
+      await (await loadExcel()).downloadExcel(data);
+    } catch (err) {
+      notify(err.message || 'Could not create the Excel file.', 'error');
+    }
+  };
+
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = await (await loadExcel()).readExcel(file);
+      setPendingImport({ name: file.name, data: parsed });
+    } catch (err) {
+      notify(err.message || 'Could not read that file.', 'error');
+    }
+  };
+
+  const runImport = async () => {
+    setBusy(true);
+    try {
+      const res = await call('import', { data: pendingImport.data });
+      setData(res.data);
+      setPendingImport(null);
+      notify('Menu replaced from the Excel file. The menu updates within a minute.');
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const startAdd = (table, catFilter) => {
     const rows = data[table];
     const base = { status: 'active' };
@@ -921,6 +960,19 @@ export default function AdminApp() {
           </div>
         )}
 
+        {data && (
+          <div className={styles.excelBox}>
+            <p>Whole menu in Excel</p>
+            <button type="button" onClick={exportExcel}>
+              <Download size={15} /> Download Excel
+            </button>
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}>
+              <Upload size={15} /> Upload Excel
+            </button>
+            <input ref={fileRef} type="file" accept=".xlsx,.xls" hidden onChange={pickFile} />
+          </div>
+        )}
+
         <div className={styles.sideFoot}>
           <a href={import.meta.env.BASE_URL} target="_blank" rel="noopener noreferrer">
             View menu <ArrowUpRight size={14} />
@@ -976,6 +1028,30 @@ export default function AdminApp() {
           onSave={(row) => save(editing.table, row, editing.isNew ? `${row[TABLES[editing.table].nameKey]} added.` : undefined)}
           onDelete={(id) => remove(editing.table, id)}
         />
+      )}
+
+      {pendingImport && (
+        <div className={styles.drawerRoot}>
+          <div className={styles.scrim} onClick={() => !busy && setPendingImport(null)} />
+          <div className={styles.importCard} role="dialog" aria-modal="true" aria-label="Replace menu from Excel">
+            <h2>Replace the whole menu?</h2>
+            <p className={styles.importFile}>{pendingImport.name}</p>
+            <ul>
+              <li><strong>{pendingImport.data.categories.length}</strong> sections <span>(now {data.categories.length})</span></li>
+              <li><strong>{pendingImport.data.items.length}</strong> dishes <span>(now {data.items.length})</span></li>
+              <li><strong>{pendingImport.data.packages.length}</strong> set menus <span>(now {data.packages.length})</span></li>
+            </ul>
+            <p>Everything in the menu will be replaced with this file. Anything not in the file is removed. Business details are updated, not removed. Download a copy first if you may want to go back.</p>
+            <div className={styles.importActions}>
+              <button type="button" className={styles.ghost} onClick={() => setPendingImport(null)} disabled={busy}>
+                Cancel
+              </button>
+              <button type="button" className={styles.danger} onClick={runImport} disabled={busy}>
+                {busy ? 'Replacing…' : 'Replace menu'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {toast && (
